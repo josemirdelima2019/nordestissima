@@ -257,7 +257,64 @@ try{
     var tx=null;car.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;},{passive:true});car.addEventListener('touchend',function(e){if(tx===null)return;var dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>40)go(idx+(dx<0?1:-1));tx=null;});
     document.addEventListener('visibilitychange',function(){if(document.hidden){clearTimeout(tm);}else if(!pausa)go(idx);});
     sls.forEach(function(s){s.setAttribute('aria-hidden','true');});go(0);
-  }if(vs.parentNode)vs.parentNode.insertBefore(cs,vs);
+  }
+  /* ---- fluxo de pedido: cidades + contato + prazo + sinal 50% ---- */
+  var PIX={chave:'',nome:'NORDESTISSIMA',cidade:'NATAL'};/* coloque a chave PIX da loja em chave */
+  var LINK_PAGAMENTO='';/* ou um link de pagamento (Mercado Pago, InfinitePay...) */
+  var CIDMAP={'João Pessoa':['jp','sertao'],'Natal':['natal','sertao','sacra'],'Pipa':['pipa']};
+  var contato=null;try{contato=JSON.parse(localStorage.getItem('nf_contato')||'null');}catch(e){contato=null;}
+  var brlx=function(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});};
+  var numx=function(t){return Number(String(t).replace(/[^\d,]/g,'').replace(',','.'))||0;};
+  function mostrarCidades(cs){var ids=[];cs.forEach(function(c){(CIDMAP[c]||[]).forEach(function(i){if(ids.indexOf(i)<0)ids.push(i);});});
+    selC=Array.prototype.filter.call(bs,function(x){return x!==tb&&ids.indexOf((x.getAttribute('aria-controls')||'').replace('aba-',''))>-1;});aplicaSel();
+    aviso.textContent='Seu pedido: '+cs.join(', ')+' · mostrando só os itens dessas cidades';}
+  var fst=el('style');fst.textContent='.pfm{position:fixed;inset:0;z-index:9999;background:rgba(30,18,10,.55);display:flex;align-items:center;justify-content:center;padding:16px}.pfm[hidden]{display:none}.pfc{background:#fff;color:#3b2a1e;border-radius:18px;max-width:480px;width:100%;max-height:92vh;overflow:auto;padding:24px;position:relative;box-shadow:0 10px 40px rgba(0,0,0,.3)}.pfc small{color:#b5532a;font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:12px}.pfc h2{margin:6px 0 8px;font-size:24px}.pfc p{margin:0 0 14px;line-height:1.5;opacity:.85}.pfc fieldset{border:0;padding:0;margin:0 0 14px;display:flex;gap:8px;flex-wrap:wrap}.pfc legend{font-weight:700;margin-bottom:8px;width:100%}.pfc .chk{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #b5532a;border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:700;color:#b5532a}.pfc .chk:has(input:checked){background:#b5532a;color:#fff}.pfc .chk input{accent-color:#fff}.pfc label.cp{display:block;font-weight:600;font-size:14px;margin:0 0 10px}.pfc label.cp input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:11px 12px;border:1px solid #d9c9b4;border-radius:10px;font:inherit}.pfc .pfp{background:#fbf0e3;border-left:4px solid #b5532a;border-radius:8px;padding:10px 12px;margin:6px 0 12px;font-size:14px;line-height:1.5}.pfc .pfe{color:#b3261e;font-weight:700;min-height:20px;font-size:14px}.pfc .pfok{width:100%;border:0;border-radius:12px;background:#b5532a;color:#fff;font:inherit;font-weight:800;padding:14px;cursor:pointer;margin-top:6px}.pfc .pfx{position:absolute;top:10px;right:12px;border:0;background:none;font-size:28px;cursor:pointer;color:#3b2a1e}.pfinfo{background:#fbf0e3;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.6}.pfinfo b{color:#b5532a}.pfinfo button,.pagbox button,.pagbox a{border:0;background:none;color:#b5532a;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}.pagbox{margin-top:10px;font-size:14px;line-height:1.5}.pagbox .pg1{display:block;width:100%;text-align:center;background:#3b2a1e;color:#fff;text-decoration:none;border-radius:12px;padding:13px;font-weight:800;box-sizing:border-box}.pixq{display:flex;justify-content:center;margin:12px 0}.pixc{width:100%;box-sizing:border-box;font-family:monospace;font-size:12px;padding:8px;border:1px solid #d9c9b4;border-radius:8px}';document.head.appendChild(fst);
+  var md=el('div','pfm');md.hidden=true;
+  md.innerHTML='<div class="pfc" role="dialog" aria-modal="true" aria-labelledby="pfT"><button type="button" class="pfx" aria-label="Fechar">×</button><small>Antes do pedido</small><h2 id="pfT">Para onde é o seu pedido?</h2><p>Escolha até 3 cidades e deixe seu contato. Vamos mostrar só os itens dessas cidades.</p><fieldset><legend>Cidades do pedido</legend><label class="chk"><input type="checkbox" value="João Pessoa"> João Pessoa</label><label class="chk"><input type="checkbox" value="Natal"> Natal</label><label class="chk"><input type="checkbox" value="Pipa"> Pipa</label></fieldset><label class="cp">Seu nome *<input id="cfNome" autocomplete="name"></label><label class="cp">Loja / empresa<input id="cfLoja" autocomplete="organization"></label><label class="cp">WhatsApp *<input id="cfZap" type="tel" inputmode="tel" autocomplete="tel" placeholder="(84) 99999-9999"></label><label class="cp">E-mail<input id="cfMail" type="email" autocomplete="email"></label><label class="cp">Cidade / UF da loja<input id="cfCid" autocomplete="address-level2"></label><div class="pfp">🚚 <b>Prazo de entrega: 7 dias úteis</b> após a confirmação do sinal de 50%.</div><div class="pfe" role="alert"></div><button type="button" class="pfok">Ver os itens das minhas cidades</button></div>';
+  document.body.appendChild(md);
+  var q=function(s){return md.querySelector(s);};
+  function abrirFiltro(){if(contato){q('#cfNome').value=contato.nome||'';q('#cfLoja').value=contato.loja||'';q('#cfZap').value=contato.zap||'';q('#cfMail').value=contato.mail||'';q('#cfCid').value=contato.cid||'';md.querySelectorAll('fieldset input').forEach(function(i){i.checked=(contato.cidades||[]).indexOf(i.value)>-1;});}var pp=document.getElementById('painelPedido');if(pp)pp.hidden=true;md.hidden=false;setTimeout(function(){q('#cfNome').focus();},50);}
+  q('.pfx').addEventListener('click',function(){md.hidden=true;});
+  md.addEventListener('click',function(e){if(e.target===md)md.hidden=true;});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')md.hidden=true;});
+  q('.pfok').addEventListener('click',function(){
+    var cs=Array.prototype.filter.call(md.querySelectorAll('fieldset input'),function(i){return i.checked;}).map(function(i){return i.value;});
+    var n=q('#cfNome').value.trim(),z=q('#cfZap').value.replace(/\D/g,''),er=q('.pfe');er.textContent='';
+    if(!cs.length){er.textContent='Escolha pelo menos uma cidade.';return;}
+    if(!n){er.textContent='Informe seu nome.';q('#cfNome').focus();return;}
+    if(z.length<10){er.textContent='Informe um WhatsApp com DDD.';q('#cfZap').focus();return;}
+    contato={cidades:cs,nome:n,loja:q('#cfLoja').value.trim(),zap:q('#cfZap').value.trim(),mail:q('#cfMail').value.trim(),cid:q('#cfCid').value.trim()};
+    try{localStorage.setItem('nf_contato',JSON.stringify(contato));}catch(e){}
+    md.hidden=true;var pn=document.getElementById('pNome');if(pn&&!pn.value)pn.value=n;resumo();mostrarCidades(cs);sec.scrollIntoView({behavior:'smooth'});});
+  document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-abrir-pedido]');if(t&&!contato){e.preventDefault();e.stopPropagation();abrirFiltro();}},true);
+  if(contato)mostrarCidades(contato.cidades||[]);
+  /* informações no painel do pedido */
+  var inf=el('div','pfinfo'),pag=el('div','pagbox');
+  inf.innerHTML='<div>🚚 Prazo de entrega: <b>7 dias úteis</b> após o sinal</div><div>Sinal de 50% para confirmar: <b id="sinalV">R$ 0,00</b></div><div id="contatoResumo"></div><button type="button" id="trocaCid">Alterar cidades ou contato</button>';
+  inf.querySelector('#trocaCid').addEventListener('click',abrirFiltro);
+  function resumo(){var r=inf.querySelector('#contatoResumo');r.textContent=contato?('Cidades: '+contato.cidades.join(', ')+' · '+contato.nome+(contato.loja?' ('+contato.loja+')':'')+' · '+contato.zap):'';}
+  function sinal(){var tt=document.getElementById('totalPedido');return tt?Math.round(numx(tt.textContent)*50)/100:0;}
+  function atualizaPag(){var s=sinal();inf.querySelector('#sinalV').textContent=brlx(s);pag.textContent='';
+    if(!s){return;}
+    if(PIX.chave){var b1=el('button','pg1','Pagar sinal de 50% via PIX · '+brlx(s));b1.type='button';b1.addEventListener('click',function(){abrirPix(s);});pag.appendChild(b1);}
+    else if(LINK_PAGAMENTO){var a1=el('a','pg1','Pagar sinal de 50% · '+brlx(s));a1.href=LINK_PAGAMENTO;a1.target='_blank';a1.rel='noopener';pag.appendChild(a1);}
+    else{pag.appendChild(el('span',null,'Depois de enviar o pedido, você recebe pelo WhatsApp o link de pagamento do sinal de '+brlx(s)+'.'));}}
+  var montaPainel=function(){var env=document.getElementById('enviarPedido');if(env){env.parentNode.insertBefore(inf,env);env.parentNode.insertBefore(pag,env.nextSibling);}var tt0=document.getElementById('totalPedido');if(tt0&&window.MutationObserver)new MutationObserver(atualizaPag).observe(tt0,{childList:true,characterData:true,subtree:true});var pn=document.getElementById('pNome');if(pn&&contato&&!pn.value)pn.value=contato.nome||'';resumo();atualizaPag();};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montaPainel);else montaPainel();
+  window.__nfExtra=function(){var s=sinal(),c=contato||{};return '\n\n*Cidades do pedido:* '+(c.cidades||[]).join(', ')+(c.loja?'\n*Loja:* '+c.loja:'')+(c.zap?'\n*WhatsApp:* '+c.zap:'')+(c.mail?'\n*E-mail:* '+c.mail:'')+(c.cid?'\n*Cidade da loja:* '+c.cid:'')+'\n*Prazo de entrega:* 7 dias úteis após o sinal\n*Sinal (50%):* '+brlx(s)+(PIX.chave||LINK_PAGAMENTO?'':'\n_Aguardo o link de pagamento do sinal._');};
+  /* PIX copia e cola com o valor do sinal */
+  function crc16(s){var c=0xFFFF;for(var i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(var j=0;j<8;j++){c=(c&0x8000)?((c<<1)^0x1021):(c<<1);c&=0xFFFF;}}return ('0000'+c.toString(16).toUpperCase()).slice(-4);}
+  function limpa(t,n){return t.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,n);}
+  function pixPayload(v){var f=function(id,x){return id+('0'+x.length).slice(-2)+x;};var p=f('00','01')+f('26',f('00','br.gov.bcb.pix')+f('01',PIX.chave))+f('52','0000')+f('53','986')+f('54',v.toFixed(2))+f('58','BR')+f('59',limpa(PIX.nome,25))+f('60',limpa(PIX.cidade,15))+f('62',f('05','SINAL50'))+'6304';return p+crc16(p);}
+  window.__nfPix=pixPayload;
+  function abrirPix(v){var code=pixPayload(v),pm=el('div','pfm'),pc=el('div','pfc');pc.setAttribute('role','dialog');pc.setAttribute('aria-modal','true');
+    var x=el('button','pfx','×');x.type='button';x.setAttribute('aria-label','Fechar');pc.appendChild(x);pc.appendChild(el('small',null,'Sinal de 50%'));pc.appendChild(el('h2',null,'Pague '+brlx(v)+' via PIX'));pc.appendChild(el('p',null,'Escaneie o QR Code ou copie o código abaixo no app do seu banco. Depois envie o comprovante no WhatsApp.'));
+    var qd=el('div','pixq');pc.appendChild(qd);var ta=el('textarea','pixc');ta.readOnly=true;ta.rows=4;ta.value=code;pc.appendChild(ta);
+    var cb=el('button','pfok','Copiar código PIX');cb.type='button';cb.addEventListener('click',function(){ta.select();try{navigator.clipboard.writeText(code).then(function(){cb.textContent='Copiado ✓';},function(){document.execCommand('copy');cb.textContent='Copiado ✓';});}catch(e){try{document.execCommand('copy');cb.textContent='Copiado ✓';}catch(e2){}}});pc.appendChild(cb);
+    pm.appendChild(pc);document.body.appendChild(pm);var fecha=function(){pm.remove();};x.addEventListener('click',fecha);pm.addEventListener('click',function(e){if(e.target===pm)fecha();});
+    var desenha=function(){try{new window.QRCode(qd,{text:code,width:200,height:200,correctLevel:window.QRCode.CorrectLevel.M});}catch(e){}};
+    if(window.QRCode)desenha();else{var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';sc.onload=desenha;document.head.appendChild(sc);}}
+if(vs.parentNode)vs.parentNode.insertBefore(cs,vs);
   if(nav){var nc=el('a','nv-col','Coleções');nc.href='#colecoes';nav.insertBefore(nc,nav.children[1]||null);
     var navOk=function(){var foot=document.querySelector('footer');if(foot&&!foot.id)foot.id='contato';
     var spyL=[];
@@ -348,7 +405,7 @@ try{
     if(!nome){ $('erroPedido').textContent='Informe seu nome.'; $('pNome').focus(); return; }
     if(ent.indexOf('Entrega')===0 && !end){ $('erroPedido').textContent='Informe o endereço de entrega.'; $('pEndereco').focus(); return; }
     var linhas=Object.keys(itens).map(function(n){ var it=itens[n]; return '• '+it.qtd+'x '+n+' — '+(it.preco?brl(it.preco*it.qtd):'preço sob consulta'); });
-    var msg='Olá, Nordestíssima! Quero fazer um pedido:\n\n'+linhas.join('\n')+'\n\n*Total:* '+brl(t.s)+'\n*Nome:* '+nome+'\n*Recebimento:* '+ent+(end?'\n*Endereço:* '+end:'')+(obs?'\n*Observações:* '+obs:'');
+    var msg='Olá, Nordestíssima! Quero fazer um pedido:\n\n'+linhas.join('\n')+'\n\n*Total:* '+brl(t.s)+'\n*Nome:* '+nome+'\n*Recebimento:* '+ent+(end?'\n*Endereço:* '+end:'')+(obs?'\n*Observações:* '+obs:'')+(window.__nfExtra?window.__nfExtra():'');
     var url='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(msg);
     window.open(url,'_blank','noopener');
   });
